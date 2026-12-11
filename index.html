@@ -25,10 +25,23 @@
         background: var(--storm-color);
         color: #f0f6ff;
         margin: 0;
-        padding: 40px 6%;
-        overflow-x: hidden;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
         isolation: isolate;
         transition: background 3s;
+      }
+
+      /* En-tête fixe */
+      header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 30px 6%;
+        z-index: 10;
+        pointer-events: none;
+        background: linear-gradient(rgba(11, 19, 29, 0.95), transparent);
       }
 
       /* Titre */
@@ -38,7 +51,7 @@
         text-transform: uppercase;
         letter-spacing: 5px;
         color: #b4cbdc;
-        margin-bottom: 60px;
+        margin: 10px 0;
       }
 
       /* Nom du concept */
@@ -49,6 +62,33 @@
         color: #637e91;
       }
 
+      /* Zone visible du karaoké */
+      .lyrics-window {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+
+        mask-image: linear-gradient(
+          to bottom,
+          transparent 0%,
+          black 25%,
+          black 75%,
+          transparent 100%
+        );
+      }
+
+      /* Conteneur des paroles */
+      #stage {
+        position: absolute;
+        top: 0;
+        left: 6%;
+        right: 6%;
+        text-align: left;
+
+        transform: translateY(0);
+        transition: transform 0.8s ease-in-out;
+      }
+
       /* Réglages pour toutes les paroles */
       .karaoke .karaoke-line {
         font-size: clamp(1.5rem, 4vw, 3rem);
@@ -56,6 +96,8 @@
         text-transform: uppercase;
         margin: 0.4em 0;
         line-height: 1.2;
+        text-align: left;
+
         transition:
           opacity 0.6s,
           color 0.6s,
@@ -63,21 +105,21 @@
           text-shadow 0.6s;
       }
 
-      /* Lignes futures : dans la brume */
+      /* Lignes futures */
       .karaoke-line {
         color: #b4cbdc;
         opacity: 0.35;
         filter: blur(0.5px);
       }
 
-      /* Lignes passées : disparition progressive */
+      /* Lignes passées */
       .karaoke .karaoke-past {
         color: #637e91;
         opacity: 0.2;
         filter: blur(2px);
       }
 
-      /* Ligne actuelle : lumineuse et immobile */
+      /* Ligne actuelle */
       .karaoke .karaoke-current {
         opacity: 1;
         filter: blur(0);
@@ -209,6 +251,10 @@
         .drop {
           animation: none;
         }
+
+        #stage {
+          transition: none;
+        }
       }
     </style>
   </head>
@@ -224,13 +270,16 @@
     <div class="fog"></div>
     <div class="rain"></div>
 
-    <!-- Titres -->
-    <p class="concept">Through the Storm - 2007</p>
+    <!-- Titres fixes -->
+    <header>
+      <p class="concept">Through the Storm — 2007</p>
+      <h1>Tokio Hotel – Monsoon</h1>
+    </header>
 
-    <h1>Tokio Hotel - Monsoon</h1>
-
-    <!-- Paroles du karaoké -->
-    <main id="stage"></main>
+    <!-- Zone de défilement des paroles -->
+    <div class="lyrics-window">
+      <main id="stage"></main>
+    </div>
 
     <!-- Script de la météo -->
     <script>
@@ -264,26 +313,32 @@
         { time: 207.2, phase: "outro" },
       ];
 
+      // Durée totale selon le fichier LRC
+      const songDuration = 226.14;
+
       let currentPhase = "";
+      let weatherFrame;
 
       // Démarrage de la météo
       function startWeather() {
+        // Arrêter l'ancien cycle météo
+        cancelAnimationFrame(weatherFrame);
+
         const startTime = performance.now();
 
+        currentPhase = "";
+
         function updateWeather() {
-          // Temps écoulé depuis le début du karaoké
           const time = (performance.now() - startTime) / 1000;
 
           let phase = "intro";
 
-          // Recherche de la phase actuelle
           for (const item of phases) {
             if (time >= item.time) {
               phase = item.phase;
             }
           }
 
-          // Modification de la météo
           if (phase !== currentPhase) {
             document.body.classList.remove(
               "intro",
@@ -301,13 +356,58 @@
             console.log("Météo :", phase);
           }
 
-          // Continuer jusqu'à la fin de la chanson
-          if (time < 226.14) {
-            requestAnimationFrame(updateWeather);
+          if (time < songDuration) {
+            weatherFrame = requestAnimationFrame(updateWeather);
           }
         }
 
         updateWeather();
+      }
+
+      // Défilement automatique des paroles
+      function startAutoScroll() {
+        const stage = document.getElementById("stage");
+        const lyricsWindow = document.querySelector(".lyrics-window");
+
+        // Centrer verticalement la ligne actuelle
+        function centerCurrentLine() {
+          const currentLine =
+            stage.querySelector(".karaoke-current") ||
+            stage.querySelector(".karaoke-line");
+
+          if (!currentLine) return;
+
+          const lineRect = currentLine.getBoundingClientRect();
+          const stageRect = stage.getBoundingClientRect();
+
+          const lineCenter = lineRect.top - stageRect.top + lineRect.height / 2;
+
+          const screenCenter = lyricsWindow.clientHeight / 2;
+
+          const offset = screenCenter - lineCenter;
+
+          stage.style.transform = `translateY(${offset}px)`;
+        }
+
+        // Détecter les changements de ligne
+        const observer = new MutationObserver(() => {
+          centerCurrentLine();
+        });
+
+        observer.observe(stage, {
+          attributes: true,
+          attributeFilter: ["class"],
+          childList: true,
+          subtree: true,
+        });
+
+        // Recentrer lors du redimensionnement
+        window.addEventListener("resize", centerCurrentLine);
+
+        // Recentrer après le chargement de la police
+        document.fonts.ready.then(centerCurrentLine);
+
+        centerCurrentLine();
       }
     </script>
 
@@ -322,6 +422,10 @@
 
       await k.load("chanson.lrc");
 
+      // Activation du défilement automatique
+      startAutoScroll();
+
+      // Démarrage du karaoké
       k.play();
 
       // Démarrage de la météo
@@ -332,6 +436,41 @@
 
       video.play().catch((error) => {
         console.log("Le clip ne peut pas démarrer :", error);
+      });
+
+      // BOUCLE AUTOMATIQUE
+
+      let restartTimer;
+      let restarting = false;
+
+      function restartSong() {
+        if (restarting) return;
+
+        restarting = true;
+
+        clearTimeout(restartTimer);
+
+        // Relancer toute l'expérience depuis le début
+        window.location.reload();
+      }
+
+      // Recommencer lorsque le clip se termine
+      video.addEventListener("ended", restartSong);
+
+      // Solution de secours si le clip ne fonctionne pas
+      restartTimer = setTimeout(() => {
+        if (video.paused || video.error || video.ended) {
+          restartSong();
+        }
+      }, songDuration * 1000);
+
+      // Si le clip échoue après le minutage du LRC
+      video.addEventListener("error", () => {
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(
+          restartSong,
+          Math.max(0, songDuration - video.currentTime) * 1000,
+        );
       });
     </script>
   </body>
