@@ -4,78 +4,335 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tokio Hotel – Monsoon</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+
     <style>
+      /* Variables de la météo */
+      :root {
+        --rain-opacity: 0.05;
+        --rain-speed: 2s;
+        --storm-color: #0b131d;
+        --fog-opacity: 0.3;
+      }
+
+      /* Réglages généraux */
       body {
-        font-family: system-ui;
+        font-family: "Barlow Condensed", sans-serif;
+        background: var(--storm-color);
+        color: #f0f6ff;
+        margin: 0;
+        padding: 40px 6%;
+        overflow-x: hidden;
+        isolation: isolate;
+        transition: background 3s;
       }
 
-      /* reglages pour tout */
+      /* Titre */
+      h1 {
+        font-size: 1rem;
+        font-weight: 400;
+        text-transform: uppercase;
+        letter-spacing: 5px;
+        color: #b4cbdc;
+        margin-bottom: 60px;
+      }
+
+      /* Nom du concept */
+      .concept {
+        font-size: 0.8rem;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: #637e91;
+      }
+
+      /* Réglages pour toutes les paroles */
       .karaoke .karaoke-line {
-        font-size: 1.5rem;
+        font-size: clamp(1.5rem, 4vw, 3rem);
+        font-weight: 800;
+        text-transform: uppercase;
         margin: 0.4em 0;
+        line-height: 1.2;
         transition:
-          opacity 0.2s,
-          color 0.2s;
+          opacity 0.6s,
+          color 0.6s,
+          filter 0.6s,
+          text-shadow 0.6s;
       }
 
-      /* lignes futurs */
+      /* Lignes futures : dans la brume */
       .karaoke-line {
-        color: black;
-        opacity: 0.5;
+        color: #b4cbdc;
+        opacity: 0.35;
+        filter: blur(0.5px);
       }
 
-      /* lignes passées */
-      .karaoke-past {
-        color: rgb(252, 96, 96);
-        opacity: 0.5;
+      /* Lignes passées : disparition progressive */
+      .karaoke .karaoke-past {
+        color: #637e91;
+        opacity: 0.2;
+        filter: blur(2px);
       }
 
-      /* ligne actuel */
-      .karaoke-current {
+      /* Ligne actuelle : lumineuse et immobile */
+      .karaoke .karaoke-current {
         opacity: 1;
-        font-weight: bold;
-        color: rgb(255, 0, 0);
+        filter: blur(0);
+        color: #f0f6ff;
+        text-shadow: 0 0 25px #b4cbdc80;
       }
 
-      /* clip en arrière-plan */
+      /* Clip en arrière-plan */
       #background-video {
         position: fixed;
-        top: 0;
-        left: 0;
+        inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
-        z-index: -2;
+        z-index: -4;
+        filter: grayscale(70%) brightness(60%);
       }
 
-      /* filtre pour la lisibilité des paroles */
+      /* Atmosphère générale */
       .overlay {
         position: fixed;
         inset: 0;
-        background: rgba(255, 255, 255, 0.5);
+        background: linear-gradient(
+          135deg,
+          rgba(11, 19, 29, 0.85),
+          rgba(38, 59, 77, 0.4)
+        );
+        z-index: -3;
+        pointer-events: none;
+      }
+
+      /* Brume */
+      .fog {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(
+          ellipse at bottom,
+          #b4cbdc,
+          transparent 70%
+        );
+        opacity: var(--fog-opacity);
+        transition: opacity 3s;
+        z-index: -2;
+        pointer-events: none;
+      }
+
+      /* Pluie */
+      .rain {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        opacity: var(--rain-opacity);
+        transition: opacity 3s;
         z-index: -1;
+        pointer-events: none;
+      }
+
+      /* Gouttes individuelles */
+      .drop {
+        position: absolute;
+        top: -100px;
+        width: 1px;
+        height: 35px;
+        background: linear-gradient(transparent, #b4cbdc);
+        animation: rainfall var(--rain-speed) linear infinite;
+      }
+
+      /* Animation de la pluie */
+      @keyframes rainfall {
+        from {
+          transform: translate(0, 0) rotate(15deg);
+        }
+
+        to {
+          transform: translate(-30vw, 120vh) rotate(15deg);
+        }
+      }
+
+      /* PHASE 1 : Introduction */
+      body.intro {
+        --rain-opacity: 0.05;
+        --rain-speed: 2s;
+        --storm-color: #0b131d;
+        --fog-opacity: 0.3;
+      }
+
+      /* PHASE 2 : Couplets */
+      body.verse {
+        --rain-opacity: 0.4;
+        --rain-speed: 1.2s;
+        --storm-color: #142431;
+        --fog-opacity: 0.15;
+      }
+
+      /* PHASE 3 : Montée */
+      body.build {
+        --rain-opacity: 0.65;
+        --rain-speed: 0.8s;
+        --storm-color: #243b50;
+        --fog-opacity: 0.1;
+      }
+
+      /* PHASE 4 : Refrains */
+      body.chorus {
+        --rain-opacity: 0.9;
+        --rain-speed: 0.5s;
+        --storm-color: #344e65;
+        --fog-opacity: 0.05;
+      }
+
+      /* PHASE 5 : Tempête maximale */
+      body.storm {
+        --rain-opacity: 1;
+        --rain-speed: 0.35s;
+        --storm-color: #49677f;
+        --fog-opacity: 0;
+      }
+
+      /* PHASE 6 : Retour au calme */
+      body.outro {
+        --rain-opacity: 0;
+        --rain-speed: 2s;
+        --storm-color: #263844;
+        --fog-opacity: 0.25;
+      }
+
+      /* Accessibilité */
+      @media (prefers-reduced-motion: reduce) {
+        .drop {
+          animation: none;
+        }
       }
     </style>
   </head>
-  <body>
-    <video id="background-video" autoplay muted playsinline>
+
+  <body class="intro">
+    <!-- Clip en arrière-plan -->
+    <video id="background-video" muted playsinline>
       <source src="monsoon.mp4" type="video/mp4" />
     </video>
 
+    <!-- Effets météorologiques -->
     <div class="overlay"></div>
+    <div class="fog"></div>
+    <div class="rain"></div>
 
-    <h1>Tokio Hotel – Monsoon</h1>
+    <!-- Titres -->
+    <p class="concept">Through the Storm - 2007</p>
 
+    <h1>Tokio Hotel - Monsoon</h1>
+
+    <!-- Paroles du karaoké -->
     <main id="stage"></main>
 
+    <!-- Script de la météo -->
+    <script>
+      const rain = document.querySelector(".rain");
+
+      // Création de 150 gouttes de pluie
+      for (let i = 0; i < 150; i++) {
+        const drop = document.createElement("div");
+
+        drop.classList.add("drop");
+
+        drop.style.left = Math.random() * 140 + "vw";
+        drop.style.height = 15 + Math.random() * 40 + "px";
+        drop.style.animationDelay = -Math.random() * 3 + "s";
+        drop.style.opacity = Math.random();
+
+        rain.appendChild(drop);
+      }
+
+      // Minutages basés sur le fichier LRC
+      const phases = [
+        { time: 0, phase: "intro" },
+        { time: 9.51, phase: "verse" },
+        { time: 35.6, phase: "build" },
+        { time: 41.66, phase: "chorus" },
+        { time: 71.11, phase: "verse" },
+        { time: 106.06, phase: "chorus" },
+        { time: 137.18, phase: "storm" },
+        { time: 164.18, phase: "build" },
+        { time: 180.96, phase: "storm" },
+        { time: 207.2, phase: "outro" },
+      ];
+
+      let currentPhase = "";
+
+      // Démarrage de la météo
+      function startWeather() {
+        const startTime = performance.now();
+
+        function updateWeather() {
+          // Temps écoulé depuis le début du karaoké
+          const time = (performance.now() - startTime) / 1000;
+
+          let phase = "intro";
+
+          // Recherche de la phase actuelle
+          for (const item of phases) {
+            if (time >= item.time) {
+              phase = item.phase;
+            }
+          }
+
+          // Modification de la météo
+          if (phase !== currentPhase) {
+            document.body.classList.remove(
+              "intro",
+              "verse",
+              "build",
+              "chorus",
+              "storm",
+              "outro",
+            );
+
+            document.body.classList.add(phase);
+
+            currentPhase = phase;
+
+            console.log("Météo :", phase);
+          }
+
+          // Continuer jusqu'à la fin de la chanson
+          if (time < 226.14) {
+            requestAnimationFrame(updateWeather);
+          }
+        }
+
+        updateWeather();
+      }
+    </script>
+
+    <!-- Script du karaoké -->
     <script src="karaoke.js"></script>
+
     <script type="module">
       const k = new Karaoke(document.getElementById("stage"), {
         compressWhitespace: true,
-        oneLine: false, // show every line; the current one gets .karaoke-current
+        oneLine: false,
       });
-      await k.load("chanson.lrc"); // or k.loadText(lrcString)
+
+      await k.load("chanson.lrc");
+
       k.play();
+
+      // Démarrage de la météo
+      startWeather();
+
+      // Démarrage du clip
+      const video = document.getElementById("background-video");
+
+      video.play().catch((error) => {
+        console.log("Le clip ne peut pas démarrer :", error);
+      });
     </script>
   </body>
 </html>
